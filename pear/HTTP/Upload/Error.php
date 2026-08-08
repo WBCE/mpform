@@ -42,6 +42,12 @@ class HTTP_Upload_Error extends PEAR
     protected $error_codes;
 
     /**
+     * Missing declaration for PHP > 8.2
+     * @var int
+     */
+    public $_maxsize;
+	
+    /**
      * PHP5 Constructor
      *
      * Creates a new PEAR_Error
