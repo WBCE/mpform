@@ -82,6 +82,18 @@ class HTTP_Upload extends HTTP_Upload_Error
     );
 
     /**
+     * Missing declaration for PHP > 8.2
+     * @var array
+     */
+    protected array $post_files = [];
+
+    /**
+     * Missing declaration for PHP > 8.2
+     * @var string
+     */
+    protected $content_type;
+    
+    /**
      * Whether or not to consider multiple extensions
      * e.g. file.txt.foo would have 'txt' and 'foo'
      * @var bool
