@@ -20,6 +20,9 @@
 // obtain module directory
 $mod_dir = basename(dirname(__FILE__));
 
+// helper functions (database, uploads, dates)
+require_once(dirname(__FILE__).'/functions.php');
+
 // include module.functions.php (introduced with WB 2.7)
 @include_once(WB_PATH . '/framework/module.functions.php');
 

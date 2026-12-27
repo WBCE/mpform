@@ -123,11 +123,27 @@ $(function() {
     */
     if($('.inlineEdit, .inlineEditArea').length > 0){
         jQuery.insert(AJAX_PLUGINS +"/jquery.jeditable.js");
+        // a refused save restores the old title and shows the reason
+        var inlineError = function(settings, original, xhr) {
+            original.reset(this);
+            var msg = $('<div>').html(xhr.responseText || xhr.statusText).text();
+            if (typeof jError !== 'function') {
+                $.insert(AJAX_PLUGINS +"/jNotify.jquery.js");
+            }
+            if (typeof jError === 'function') {
+                jError(msg, { autoHide: true, HorizontalPosition: 'center', VerticalPosition: 'top' });
+            } else {
+                window.alert(msg);
+            }
+        };
         $('.inlineEdit').editable(AJAX_PLUGINS +"/inline_save.php", {
             indicator: 'saving',
             tooltip: LANG.DOUBLECLICK_TO_EDIT,
             placeholder: 'empty',
-            event: "dblclick"
+            event: "dblclick",
+            // leaving the field saves as well (Esc cancels); it used to drop the input
+            onblur: 'submit',
+            onerror: inlineError
         });
         $('.inlineEditArea').editable(AJAX_PLUGINS +"/inline_save.php", {
             type: 'textarea',

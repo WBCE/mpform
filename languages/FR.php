@@ -292,8 +292,9 @@ $LANG['backend_adv'] = array(
     'TXT_MAX_FILE_SIZE_KB'        => 'Taille maximum des fichiers en ko',
     'TXT_MULTIPLE_FILES'          => 'Autoriser plusiers fichiers par champ',
     'date_format'                 => '%d/%m/%Y',
-    'help_extensions'             => 'Extensions de fichiers s&eacute;par&eacute;  '
-                                   . 'par des virgules, ex. pdf,xls',
+    'help_extensions'             => 'Obligatoire : extensions de fichiers s&eacute;par&eacute;es par des virgules, ex. pdf,jpg. Les fichiers ex&eacute;cutables (ex. php) et les types de fichiers bloqu&eacute;s dans les param&egrave;tres g&eacute;n&eacute;raux ne sont jamais accept&eacute;s.',
+    'err_no_extensions'           => 'Veuillez indiquer au moins une extension autoris&eacute;e. Les autres param&egrave;tres ont &eacute;t&eacute; enregistr&eacute;s, les extensions n\'ont pas &eacute;t&eacute; modifi&eacute;es.',
+    'msg_extensions_removed'      => 'Param&egrave;tres enregistr&eacute;s. Ces extensions sont bloqu&eacute;es et ont &eacute;t&eacute; retir&eacute;es de la liste : %s',
     'help_filemask'               => 'Droits des fichiers apr&egrave;s envoi  '
                                    . '(upload), ex. 0640',
     'help_dirmask'                => 'Droits du dossier de destination  '
@@ -311,6 +312,7 @@ $LANG['frontend'] = array(
                                    . 'composer un nombre entier',
     'decimal_error'               => 'Veuillez saisir un nombre  '
                                    . 'au format d&eacute;cimal',
+    'date_error'                  => 'Veuillez saisir une date valide.',
     'err_too_large'               => 'La taille du fichier est de %d octets,  '
                                    . 'le maximum accept&eacute; est %d octets!',
     'err_too_large2'              => 'La taille du fichier d&eacute;passe la  '

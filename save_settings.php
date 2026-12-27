@@ -34,6 +34,9 @@ unset($_GET['section_id']);
 $update_when_modified = true;
 $admin_header = false;
 require(WB_PATH . '/modules/admin.php');
+
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
 if (( method_exists( $admin, 'checkFTAN' )  && (!$admin->checkFTAN()))
     && (!(defined('MPFORM_SKIP_FTAN')&&(MPFORM_SKIP_FTAN)))) {
     $admin->print_header();
@@ -221,7 +224,7 @@ $sql = "UPDATE `$table` SET $sql_key_values
 
 $database->query($sql);
 
-if (!($database->is_error()) and ($tbl_suffix != "DISABLED")) {
+if (!(mpform_db_is_error()) and ($tbl_suffix != "DISABLED")) {
 
      $sUrlToGo = ADMIN_URL.'/pages/modify.php?page_id='.$page_id;
 
@@ -237,7 +240,7 @@ if (!($database->is_error()) and ($tbl_suffix != "DISABLED")) {
              . " )";
          $database->query($sSQL);
 
-         if($database->is_error()) {
+         if(mpform_db_is_error()) {
              $admin->print_error("Could not add results table to database", $sUrlToGo);
              $admin->print_footer();
              exit(0);
@@ -264,7 +267,7 @@ if (!($database->is_error()) and ($tbl_suffix != "DISABLED")) {
                  $sSQL = "ALTER TABLE `$results`"
                        . " add `field".$field_id."` TEXT NOT NULL";
                  $database->query($sSQL);
-                 if($database->is_error()) {
+                 if(mpform_db_is_error()) {
                      $admin->print_error(
                          "could not add field "
                          . $field['field_id']
@@ -288,7 +291,7 @@ if (!($database->is_error()) and ($tbl_suffix != "DISABLED")) {
               . " add `submission_id` INT NOT NULL DEFAULT '0' AFTER `referer`";
         $database->query($sSQL);
 
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $admin->print_header();
             $admin->print_error("could not add submission_id to results table", $sUrlToGo);
             $admin->print_footer();
@@ -299,8 +302,8 @@ if (!($database->is_error()) and ($tbl_suffix != "DISABLED")) {
 }
 
 // check if there is a db error, otherwise say successful
-if ($database->is_error()) {
-    $admin->print_error($database->get_error(),
+if (mpform_db_is_error()) {
+    $admin->print_error(mpform_db_error(),
         ADMIN_URL . '/pages/modify.php?page_id=' . $page_id);
 } else {
     $admin->print_success($TEXT['SUCCESS'],

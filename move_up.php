@@ -25,10 +25,13 @@ $update_when_modified = true; // Tells script to update when this page was last 
 $admin_header = FALSE;
 require(WB_PATH.'/modules/admin.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 // Get id
 if ( method_exists( $admin, 'checkIDKEY' )
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))) ) {
-    $field_id = $admin->checkIDKEY('field_id', false, 'GET');
+    $field_id = $admin->checkIDKEY('field_id', false, 'GET', false, 'mpform_field');
     if (!$field_id) {
         $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
             .' (IDKEY) '.__FILE__.':'.__LINE__,
@@ -49,6 +52,13 @@ if ( method_exists( $admin, 'checkIDKEY' )
     } else {
         $field_id = $_GET['field_id'];
     }
+}
+
+// the field must belong to this section
+if (!mpform_item_in_section('fields', $field_id, $section_id)) {
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'],
+        ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
+    exit();
 }
 
 $admin->print_header();

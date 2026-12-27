@@ -265,8 +265,9 @@ $LANG['backend_adv'] = array(
     'TXT_MAX_FILE_SIZE_KB'       => "Max Dateigr&ouml;sse f&uuml;r den Upload Kb",
     'TXT_MULTIPLE_FILES'         => "Erlaube mehrere Dateien pro Feld",
     'date_format'                => '%d.%m.%Y',
-    'help_extensions'            => 'Dateierweiterungen, getrennt durch Komma,  '
-                                   . 'z.B.: pdf,xls',
+    'help_extensions'             => 'Pflichtfeld: Dateiendungen, getrennt durch Komma, z.B.: pdf,jpg. Ausf&uuml;hrbare Dateien (z.B. php) und die in den Grundeinstellungen gesperrten Dateitypen werden nie angenommen.',
+    'err_no_extensions'           => 'Bitte mindestens eine erlaubte Dateiendung angeben. Die &uuml;brigen Einstellungen wurden gespeichert, die Dateiendungen blieben unver&auml;ndert.',
+    'msg_extensions_removed'      => 'Einstellungen gespeichert. Diese Dateiendungen sind gesperrt und wurden aus der Liste entfernt: %s',
     'help_filemask'              => 'Berechtigungen f&uuml;r hochgeladene Dateien, '
                                    . ' z.B.: 0640',
     'help_dirmask'               => 'Berechtigungen f&uuml;r Upload-Verzeichnis,  '
@@ -283,6 +284,7 @@ $LANG['frontend'] = array(
                                    . 'aus Ziffern bestehen',
     'decimal_error'              => 'Bitte geben Sie eine g&uuml;ltige  '
                                    . 'Dezimalzahl ein',
+    'date_error'                  => 'Bitte geben Sie ein g&uuml;ltiges Datum ein.',
     'err_too_large'              => 'Dateigr&ouml;&szlig;e ist %d Byte,  '
                                    . 'erlaubt sind nur %d Byte!',
     'err_too_large2'             => 'Datei ist zu gro&szlig;,  '

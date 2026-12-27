@@ -38,10 +38,13 @@ if (!@include(get_module_language_file($mod_dir))) return;
 
 require_once(WB_PATH.'/modules/'.$mod_dir.'/constants.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 // Get id
 if ( method_exists( $admin, 'checkIDKEY' )
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))) ) {
-    $field_id = $admin->checkIDKEY('field_id', false, 'GET');
+    $field_id = $admin->checkIDKEY('field_id', false, 'GET', false, 'mpform_field');
     if (!$field_id) {
         $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
             .' (IDKEY) '.__FILE__.':'.__LINE__,
@@ -62,6 +65,13 @@ if ( method_exists( $admin, 'checkIDKEY' )
     } else {
         $field_id = $_GET['field_id'];
     }
+}
+
+// the field must belong to this section
+if (!mpform_item_in_section('fields', $field_id, $section_id)) {
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'],
+        ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
+    exit();
 }
 
 // Get header and footer
@@ -242,7 +252,7 @@ switch ($type) {
              . $TEXT['PLEASE_SELECT']
              . '...</option>';
             while($field = $query_fields->fetchRow()) {
-              $fieldtypeoption .= '<option value="'.$field['field_id'].'">'.$field['title']."</option>\n";
+              $fieldtypeoption .= '<option value="'.$field['field_id'].'">'.htmlspecialchars((string) $field['title'], ENT_QUOTES)."</option>\n";
             }
             $fieldtypeoption .= "</select></td></tr>\n";
         }
@@ -274,15 +284,11 @@ switch ($type) {
         $form['required'] |= 3;
         break;
     case 'date':
+        // the browser's own date picker; the value is always YYYY-MM-DD
         $fieldtypeoption = "<tr>\n"
-        ."<th>". $TEXT['LENGTH'] .":</th>\n"
-        ."<td><input type='text' name='length' value='". $form['extra']
-        ."' style='width: 98%;' maxlength='3' /></td>\n"
-        ."</tr>\n"
-        ."<tr>\n"
         ."<th>". $LANG['backend']['TXT_DEFAULT'] .":</th>\n"
-        ."<td><input type='text' name='value' value='". $form['value']
-        ."' style='width: 98%;' /></td>\n"
+        ."<td><input type='date' name='value' value='". $form['value']
+        ."' /></td>\n"
         ."</tr>\n";
         break;
     case 'email':
@@ -532,7 +538,7 @@ $tpl->set_var(
         'TXT_COPY_FIELD'    => $LANG['backend']['TXT_COPY_FIELD'],
         'TXT_ADD_FIELD'     => $LANG['backend']['TXT_ADD_FIELD'],
         'TXT_MODIFY_FIELD'  => sprintf($LANG['backend']['TXT_MODIFY_FIELD'], $field_id),
-        'VAL_TITLE'         => $form['title']
+        'VAL_TITLE'         => htmlspecialchars((string) $form['title'], ENT_QUOTES)
     )
 );
 

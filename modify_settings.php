@@ -36,6 +36,9 @@ require(WB_PATH.'/modules/admin.php');
 
 require_once(dirname(__FILE__).'/constants.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 
 // obtain module directory
 $mod_dir = basename(dirname(__FILE__));

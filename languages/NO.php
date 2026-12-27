@@ -250,7 +250,9 @@ $LANG['backend_adv'] = array(
     'TXT_MAX_FILE_SIZE_KB'        => 'Maksimal st&oslash;rrelse for fil opplasting i Kb',
     'TXT_MULTIPLE_FILES'          => "Tillat flere filer per felt",
     'date_format'                 => '%m/%d/%Y',
-    'help_extensions'             => 'file extensions comma separated, eg. pdf,xls',
+    'help_extensions'             => 'P&aring;krevd: filendelser adskilt med komma, f.eks. pdf,jpg. Kj&oslash;rbare filer (f.eks. php) og filtypene som er sperret i de generelle innstillingene, blir aldri akseptert.',
+    'err_no_extensions'           => 'Oppgi minst &eacute;n tillatt filendelse. De andre innstillingene ble lagret, filendelsene ble ikke endret.',
+    'msg_extensions_removed'      => 'Innstillingene er lagret. Disse filendelsene er sperret og ble fjernet fra listen: %s',
     'help_filemask'               => 'permissions for uploaded file, eg. 0640',
     'help_dirmask'                => 'permissions for upload directory, eg. 0750',
     'des_stored_submissions'      => 'Set this value to 0 if you do not want to have '
@@ -263,6 +265,7 @@ $LANG['frontend'] = array(
                                    . '%d kilobyte<br />Allowed file types: %s',
     'integer_error'               => 'Heltall kan bare v&aelig;re tall (1,2,3 osv)',
     'decimal_error'               => 'Please enter a valid decimal number',
+    'date_error'                  => 'Oppgi en gyldig dato.',
     'err_too_large'               => 'File size is %d byte,  '
                                    . 'only %d byte are allowed!',
     'err_too_large2'              => 'File size is too large,  '

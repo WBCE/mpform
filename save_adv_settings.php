@@ -36,6 +36,9 @@ unset($_GET['section_id']);
 $update_when_modified = true;
 $admin_header = false;
 require(WB_PATH.'/modules/admin.php');
+
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
 if (( method_exists( $admin, 'checkFTAN' ) && (!$admin->checkFTAN()))
     && (!(defined('MPFORM_SKIP_FTAN')&&(MPFORM_SKIP_FTAN)))) {
     $admin->print_header();
@@ -103,8 +106,18 @@ foreach($update_keys as $key) {
 // Sanitize data, cleaning if necessary:
 if(!is_numeric($max_file_size_kb))    $max_file_size_kb = 1024;
 
-$upload_only_exts
-    = preg_replace("/[^0-9a-zA-Z,]/", "", $upload_only_exts);  // only allow valid chars
+// allowed extensions: never empty, nothing that is blocked anyway
+require_once(dirname(__FILE__).'/functions.php');
+$aExtsRemoved = array();
+$upload_only_exts = mpform_clean_extensions($upload_only_exts, $aExtsRemoved);
+$bExtsMissing = ($upload_only_exts === '');
+if ($bExtsMissing) {
+    // keep the stored list, save the other settings
+    $upload_only_exts = mpform_escape_string((string) mpform_db_value(
+        "SELECT `upload_only_exts` FROM `".TP_MPFORM."settings`"
+        . " WHERE `section_id` = ".(int) $section_id
+    ));
+}
 
 if(!is_numeric($max_submissions)) $max_submissions = 50;
 if(!is_numeric($stored_submissions)) $stored_submissions = 1000;
@@ -126,7 +139,13 @@ if ((substr($upload_files_folder,-1,1) === "\\")
 
 // only allow valid chars:
 $upload_files_folder
-    = preg_replace("/[^\\0-9a-zA-Z_\-\.\/]/", "", $upload_files_folder);
+    = preg_replace("/[^0-9a-zA-Z_\-\.\/]/", "", $upload_files_folder);
+// no way out of the installation: drop "." and ".." path segments
+$upload_files_folder = '/' . implode('/', array_filter(
+    explode('/', $upload_files_folder),
+    function ($s) { return $s !== '' && $s !== '.' && $s !== '..'; }
+));
+if ($upload_files_folder === '/') $upload_files_folder = MEDIA_DIRECTORY;
 
 // only allow valid chars
 $upload_dir_mask
@@ -173,10 +192,18 @@ $sql = "UPDATE `$table` SET $sql_key_values
 $database->query($sql);
 
 // check if there is a db error, otherwise say successful
-if ($database->is_error()) {
+if (mpform_db_is_error()) {
     $admin->print_error(
-        $database->get_error(),
+        mpform_db_error(),
         ADMIN_URL . '/pages/modify.php?page_id=' . $page_id);
+} elseif ($bExtsMissing || $aExtsRemoved) {
+    // the stored list was kept or shortened: tell why
+    $sMsg = $bExtsMissing
+        ? $LANG['backend_adv']['err_no_extensions']
+        : sprintf($LANG['backend_adv']['msg_extensions_removed'],
+            htmlspecialchars(implode(', ', $aExtsRemoved), ENT_QUOTES));
+    $admin->print_error($sMsg,
+        ADMIN_URL . '/pages/modify.php?page_id=' . $page_id, false);
 } else {
     $admin->print_success($TEXT['SUCCESS'],
     ADMIN_URL . '/pages/modify.php?page_id=' . $page_id);

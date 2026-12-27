@@ -16,6 +16,8 @@ require_once (dirname(dirname(dirname(__FILE__))).'/PEAR.php');
  * @package  HTTP_Upload
  * @category HTTP
  */
+// old code that sets undeclared properties (deprecated since PHP 8.2)
+#[\AllowDynamicProperties]
 class HTTP_Upload_File extends HTTP_Upload_Error
 {
     /**

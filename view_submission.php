@@ -35,6 +35,9 @@ $mod_dir = basename(dirname(__FILE__));
 
 require_once(dirname(__FILE__).'/constants.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 
 // include the module language file depending on the backend language of the current user
 if (!@include(get_module_language_file($mod_dir))) return;
@@ -42,7 +45,7 @@ if (!@include(get_module_language_file($mod_dir))) return;
 // Get id
 if (method_exists( $admin, 'checkIDKEY' )
    && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))) ) {
-   $submission_id = $admin->checkIDKEY('submission_id', false, 'GET');
+   $submission_id = $admin->checkIDKEY('submission_id', false, 'GET', false, 'mpform_submission');
 } else {
    $submission_id = (int) $_GET['submission_id'];
 }
@@ -50,6 +53,13 @@ if ((!$submission_id)
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY)))) {
     $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
         .' (IDKEY) '.__FILE__.':'.__LINE__,
+        ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
+    exit();
+}
+
+// the submission must belong to this section
+if (!mpform_item_in_section('submissions', $submission_id, $section_id)) {
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'],
         ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
     exit();
 }
@@ -143,7 +153,7 @@ echo '<table cellpadding="0" cellspacing="0" border="0" width="99%">'
     . '&submission_id='
     . ((method_exists( $admin, 'getIDKEY')
        && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))))
-       ? $admin->getIDKEY($submission_id)
+       ? $admin->getIDKEY($submission_id, 'mpform_submission')
        : $submission_id)
     . '\');">'
     . '<img src="'

@@ -27,11 +27,14 @@ require(WB_PATH.'/modules/admin.php');
 
 require_once(dirname(__FILE__).'/constants.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 
 // Get id
 if ( method_exists( $admin, 'checkIDKEY' )
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))) ) {
-    $submission_id = $admin->checkIDKEY('submission_id', false, 'GET');
+    $submission_id = $admin->checkIDKEY('submission_id', false, 'GET', false, 'mpform_submission');
     if (!$submission_id) {
         $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
             .' (IDKEY) '.__FILE__.':'.__LINE__,
@@ -54,6 +57,13 @@ if ( method_exists( $admin, 'checkIDKEY' )
     }
 }
 
+// the submission must belong to this section
+if (!mpform_item_in_section('submissions', $submission_id, $section_id)) {
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'],
+        ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
+    exit();
+}
+
 // find out section_id
 $res  = $database->query("SELECT "
         . "`section_id` FROM `".TP_MPFORM."submissions`"
@@ -69,8 +79,8 @@ $database->query(
 );
 
 // Check if there is a db error, otherwise say successful
-if($database->is_error()) {
-    $admin->print_error($database->get_error(),
+if(mpform_db_is_error()) {
+    $admin->print_error(mpform_db_error(),
         ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
 } else {
 
@@ -99,8 +109,8 @@ if($database->is_error()) {
             );
         }
 
-        if($database->is_error()) {
-            $admin->print_error($database->get_error(),
+        if(mpform_db_is_error()) {
+            $admin->print_error(mpform_db_error(),
                 ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
         } else {
             $admin->print_success($TEXT['SUCCESS'],

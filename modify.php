@@ -223,7 +223,7 @@ if($num_fields > 0) {
                 'FIELD_ID'           => $field['field_id'],
                 'FIELD_IDKEY'        => ((method_exists( $admin, 'getIDKEY' )
                                           && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))))
-                                          ? $admin->getIDKEY($field['field_id'])
+                                          ? $admin->getIDKEY($field['field_id'], 'mpform_field')
                                           : $field['field_id']),
                 'MOVE_UP_STYLE'      => (($pos != 1) ? '' : 'style="display:none"'),
                 'MOVE_DOWN_STYLE'    => (($pos != $num_fields) ? '' : 'style="display:none"'),
@@ -275,14 +275,14 @@ if($query_submissions->numRows() > 0) {
             array(
                 'SUBMISSION_ID'          => (method_exists( $admin, 'getIDKEY' )
                                               && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))))
-                                            ? $admin->getIDKEY($submission['submission_id'])
+                                            ? $admin->getIDKEY($submission['submission_id'], 'mpform_submission')
                                             : $submission['submission_id'],
                                             // Alternate row color (even/odd zebra style):
                 'ROW_CLASS'              => $pos %2  ? 'even' : 'odd',
                 'field_submission_id'    => $submission['submission_id'],
                 'submissionIDKEY'        => (method_exists( $admin, 'getIDKEY')
                                               && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))))
-                                            ? $admin->getIDKEY($submission['submission_id'])
+                                            ? $admin->getIDKEY($submission['submission_id'], 'mpform_submission')
                                             : $submission['submission_id'],
                 'field_submission_when'  => date(TIME_FORMAT.', '.DATE_FORMAT,
                                                  $submission['submitted_when']-DEFAULT_TIMEZONE+TIMEZONE)

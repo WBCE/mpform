@@ -248,7 +248,9 @@ $LANG['backend_adv'] = array(
     'TXT_MAX_FILE_SIZE_KB'        => "Dimensione massima file caricati Kb",
     'TXT_MULTIPLE_FILES'          => "Permetti pi&uacute; file per campo",
     'date_format'                 => '%m/%d/%Y',
-    'help_extensions'             => 'le estensioni dei file virgola separati, ad es. pdf, xls',
+    'help_extensions'             => 'Obbligatorio: estensioni dei file separate da virgola, ad es. pdf,jpg. I file eseguibili (ad es. php) e i tipi di file bloccati nelle impostazioni generali non vengono mai accettati.',
+    'err_no_extensions'           => 'Indicare almeno un\'estensione consentita. Le altre impostazioni sono state salvate, le estensioni sono rimaste invariate.',
+    'msg_extensions_removed'      => 'Impostazioni salvate. Queste estensioni sono bloccate e sono state rimosse dall\'elenco: %s',
     'help_filemask'               => 'permessi per file inserito, per esempio. 0640 ',
     'help_dirmask'                => 'permessi per directory di upload, ad es. 0750 ',
     'des_stored_submissions'      => 'Impostare questo valore su 0 se non si desidera che '
@@ -261,6 +263,7 @@ $LANG['frontend'] = array(
                                    . 'Tipi di file consentiti: %s',
     'integer_error'               => 'numeri interi devono essere figure solo',
     'decimal_error'               => 'Si prega di inserire un numero decimale valida',
+    'date_error'                  => 'Inserire una data valida.',
     'err_too_large'               => 'dimensione del file &eacute; %d byte,  '
                                    . 'solo %d byte &eacute; consentito!',
     'err_too_large2'              => 'dimensione del file &eacute; troppo grande,  '

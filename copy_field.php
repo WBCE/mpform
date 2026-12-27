@@ -33,17 +33,27 @@ $sError = '';
 $admin_header = FALSE;
 require(WB_PATH.'/modules/admin.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 // Get id
 $oldfield_id
       = ( method_exists( $admin, 'checkIDKEY' )
           && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY))))
-      ? $admin->checkIDKEY('oldfield_id', false, 'GET')
+      ? $admin->checkIDKEY('oldfield_id', false, 'GET', false, 'mpform_field')
       : $_GET['oldfield_id'];
 
 if ((!$oldfield_id)
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY)))) {
     $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS']
         .' (IDKEY) '.__FILE__.':'.__LINE__,
+        ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
+    exit();
+}
+
+// the field must belong to this section
+if (!mpform_item_in_section('fields', $oldfield_id, $section_id)) {
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'],
         ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
     exit();
 }
@@ -73,11 +83,11 @@ $database->query(
     . " `extra` = ''"
     );
 
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $sError .= ' INSERT INTO"';
 }
 // Get the id
-$field_id = $database->get_one("SELECT LAST_INSERT_ID()");
+$field_id = mpform_db_value("SELECT LAST_INSERT_ID()");
 
 
 // get values from existing field
@@ -98,12 +108,12 @@ $sql="UPDATE ".TP_MPFORM."fields"
     . "      help='" . mpform_escape_string($old['help']). "'"
     . " WHERE field_id = '$field_id'";
 $database->query($sql);
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $sError .= ' error witch "UPDATE mod_mpform_fields"';
 }
 
 // Insert new column into results database
-$suffix = $database->get_one(
+$suffix = mpform_db_value(
     "SELECT `tbl_suffix`"
     . " FROM `".TP_MPFORM."settings`"
     . " WHERE `section_id` = '$section_id'"
@@ -124,7 +134,7 @@ if ($suffix != "DISABLED"){
             . " )";
         $database->query($sSQL);
 
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $admin->print_header();
             $admin->print_error("could not add results table", $sUrlToGo);
             $admin->print_footer();
@@ -143,7 +153,7 @@ if ($suffix != "DISABLED"){
               . " add `field".$field_id."` TEXT NOT NULL";
         $database->query($sSQL);
 
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $admin->print_header();
             $admin->print_error("could not add field to results table", $sUrlToGo);
             $admin->print_footer();
@@ -155,12 +165,12 @@ if ($suffix != "DISABLED"){
 // Say that a new record has been added, then redirect to modify page
 if ((method_exists( $admin, 'getIDKEY' ))
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY)))){
-    $field_id = $admin->getIDKEY($field_id);
+    $field_id = $admin->getIDKEY($field_id, 'mpform_field');
 }
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
     $admin->print_error(
-        $database->get_error(). $sError,
+        mpform_db_error(). $sError,
         WB_URL
         .'/modules/mpform/modify_field.php'
         .'?page_id='.$page_id

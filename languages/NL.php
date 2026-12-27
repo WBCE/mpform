@@ -251,8 +251,9 @@ $LANG['backend_adv'] = array(
     'TXT_MAX_FILE_SIZE_KB'        => "Max. upload bestandsgrootte in Kb",
     'TXT_MULTIPLE_FILES'          =>  "Sta meerdere bestanden per veld toe",
     'date_format'                 => '%d-%m-%Y',
-    'help_extensions'             => 'Voer extensies kommagescheiden in,  '
-                                   . 'bijv. doc,pdf,xls,jpg,gif,png,tif,bmp.',
+    'help_extensions'             => 'Verplicht: bestandsextensies, gescheiden door komma\'s, bijv. pdf,jpg. Uitvoerbare bestanden (bijv. php) en de in de algemene instellingen geblokkeerde bestandstypen worden nooit geaccepteerd.',
+    'err_no_extensions'           => 'Geef ten minste &eacute;&eacute;n toegestane extensie op. De overige instellingen zijn opgeslagen, de extensies zijn niet gewijzigd.',
+    'msg_extensions_removed'      => 'Instellingen opgeslagen. Deze extensies zijn geblokkeerd en uit de lijst verwijderd: %s',
     'help_filemask'               => 'Rechten voor geupload bestand, bijv. 0640',
     'help_dirmask'                => 'Rechten voor upload-folder, bijv. 0750',
     'des_stored_submissions'      => 'Set this value to 0 if you do not want to have '
@@ -263,6 +264,7 @@ $LANG['backend_adv'] = array(
 $LANG['frontend'] = array(
     'integer_error'               => 'Cijfervelden kunnen alleen cijfers bevatten.',
     'decimal_error'               => 'Geef een juist decimaal nummer',
+    'date_error'                  => 'Voer een geldige datum in.',
     'MAX_FILESIZE'                => 'Max. bestandsgrootte: %d Kilobyte<br /> '
                                    . 'Toegestane bestandstypen: %s',
     'err_too_large'               => 'Bestandsgrootte is groter dan de max.  '

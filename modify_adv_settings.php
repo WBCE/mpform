@@ -39,6 +39,9 @@ $mod_dir = basename(dirname(__FILE__));
 
 require_once(dirname(__FILE__).'/constants.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 // include the module language file depending on the backend language of the current user
 if (!@include(get_module_language_file($mod_dir))) return;
 
@@ -95,19 +98,18 @@ $sql_result = $database->query($sql);
 $settings = $sql_result->fetchRow();
 if($settings['value_option_separator']=="")
     $settings['value_option_separator']=MPFORM_DEFAULT_OPT_SEPARATOR; // fallback
-$settings['value_option_separator']=
-    htmlspecialchars($settings['value_option_separator'] ?? '',ENT_QUOTES);
 
 // replace all placeholder {xxx} of the template file with values from the db
+// (they end up in value="..." and <textarea>, so they must be encoded)
 foreach($settings as $key => $value) {
-    $tpl->set_var($key, $value);
+    $tpl->set_var($key, htmlspecialchars((string) $value, ENT_QUOTES));
 }
 $sCaptchaType = '';
 if(class_exists('Settings') && defined('WBCE_VERSION')){
         $sCaptchaType = Settings::Get('captcha_type', '');
 }
 if($sCaptchaType == ''){
-        $sCaptchaType = $database->get_one(
+        $sCaptchaType = mpform_db_value(
                 'SELECT `captcha_type` FROM `'.TABLE_PREFIX.'mod_captcha_control`'
         );
 }

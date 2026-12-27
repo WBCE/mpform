@@ -96,7 +96,7 @@ $aJsonRespond['success'] = FALSE;
 
         if(!is_numeric($iRecordID)) {
             if(method_exists( $admin, 'checkIDKEY' ))
-               $iRecordID = $admin->checkIDKEY($iRecordID,-1,'key',true);
+               $iRecordID = $admin->checkIDKEY($iRecordID, -1, 'key', true, 'mpform_field');
                else $iRecordID = -1;
         }
 
@@ -104,6 +104,35 @@ $aJsonRespond['success'] = FALSE;
         if (!($admin->is_authenticated() && $admin->get_permission($sModuleDIR, 'module')))
         {
             $aJsonRespond['message'] = 'You\'re not allowed to make changes to this Module: '.$sModuleDIR;
+            $aJsonRespond['success'] = FALSE;
+            exit(json_encode($aJsonRespond));
+        }
+
+        // only requests sent by the backend's scripts, no cross-site form posts
+        // (a foreign page cannot set this header without a CORS preflight)
+        if (empty($_SERVER['HTTP_X_REQUESTED_WITH'])) {
+            $aJsonRespond['message'] = $MESSAGE['GENERIC_SECURITY_ACCESS'];
+            $aJsonRespond['success'] = FALSE;
+            exit(json_encode($aJsonRespond));
+        }
+
+        // the record must belong to the given mpForm section,
+        // on a page the user is allowed to modify
+        $iRecordID = (int) $iRecordID;
+        $iSectionOfRecord = ($iRecordID > 0)
+            ? (int) mpform_db_value("SELECT `section_id` FROM `".$sDbRecordTable."`"
+                . " WHERE `".$sDbColumn."` = ".$iRecordID)
+            : 0;
+        $iPageOfSection = ($iSectionOfRecord > 0)
+            ? (int) mpform_db_value("SELECT `page_id` FROM `".TABLE_PREFIX."sections`"
+                . " WHERE `section_id` = ".$iSectionOfRecord." AND `module` = 'mpform'")
+            : 0;
+        if ($iPageOfSection <= 0
+            || $iSectionOfRecord !== (int) $_POST['iSectionID']
+            || $admin->get_permission('pages_modify') == false
+            || (method_exists($admin, 'get_page_permission')
+                && !$admin->get_page_permission($iPageOfSection, 'admin'))) {
+            $aJsonRespond['message'] = $MESSAGE['GENERIC_SECURITY_ACCESS'];
             $aJsonRespond['success'] = FALSE;
             exit(json_encode($aJsonRespond));
         }
@@ -133,7 +162,7 @@ $aJsonRespond['success'] = FALSE;
                . " SET `required` = '".$status."'"
                . " WHERE `".$sDbColumn."` = '".$iRecordID."' LIMIT 1";
             $database->query($query);
-            if($database->is_error()) {
+            if(mpform_db_is_error()) {
                 $aJsonRespond['message'] = 'db query failed';
                 exit(json_encode($aJsonRespond));
             }else{
@@ -164,8 +193,8 @@ $aJsonRespond['success'] = FALSE;
                     );
 
                     // Check if there is a db error, otherwise say successful
-                    if($database->is_error()) {
-                        $aJsonRespond['message'] = 'db query failed: '.$database->get_error();
+                    if(mpform_db_is_error()) {
+                        $aJsonRespond['message'] = 'db query failed: '.mpform_db_error();
                         exit(json_encode($aJsonRespond));
                     } else {
 
@@ -194,8 +223,8 @@ $aJsonRespond['success'] = FALSE;
                                 );
                             }
 
-                            if($database->is_error()) {
-                                $aJsonRespond['message'] = 'db query failed: '.$database->get_error();
+                            if(mpform_db_is_error()) {
+                                $aJsonRespond['message'] = 'db query failed: '.mpform_db_error();
                                 exit(json_encode($aJsonRespond));
                             } else {
                                 $aJsonRespond['message'] = 'Record deleted successfully ';
@@ -208,9 +237,9 @@ $aJsonRespond['success'] = FALSE;
                 } else {
                     $query = "DELETE FROM `".$sDbRecordTable."` WHERE `".$sDbColumn."` = '".$iRecordID."' LIMIT 1";
                     $database->query($query);
-                    if($database->is_error())
+                    if(mpform_db_is_error())
                     {
-                        $aJsonRespond['message'] = 'db query failed: '.$database->get_error();
+                        $aJsonRespond['message'] = 'db query failed: '.mpform_db_error();
                         exit(json_encode($aJsonRespond));
                     } else {
                         $aJsonRespond['message'] = 'Record deleted successfully ';

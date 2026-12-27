@@ -242,7 +242,9 @@ $LANG['backend_adv'] = array(
     'TXT_MAX_FILE_SIZE_KB'        => "Max upload file size Kb",
     'TXT_MULTIPLE_FILES'          => "Allow multiple files per field",
     'date_format'                 => '%m/%d/%Y',
-    'help_extensions'             => 'file extensions comma separated, eg. pdf,xls',
+    'help_extensions'             => 'Required: file extensions separated by commas, e.g. pdf,jpg. Executable files (e.g. php) and the file types blocked in the general settings are never accepted.',
+    'err_no_extensions'           => 'Please enter at least one allowed file extension. The other settings were saved, the file extensions were left unchanged.',
+    'msg_extensions_removed'      => 'Settings saved. These file extensions are blocked and were removed from the list: %s',
     'help_filemask'               => 'permissions for uploaded file, eg. 0640',
     'help_dirmask'                => 'permissions for upload directory, eg. 0750',
     'des_stored_submissions'      => 'Set this value to 0 if you do not want to have '
@@ -255,6 +257,7 @@ $LANG['frontend'] = array(
                                    . 'Allowed file types: %s',
     'integer_error'               => 'Integer numbers must be figures only',
     'decimal_error'               => 'Please enter a valid decimal number',
+    'date_error'                  => 'Please enter a valid date.',
     'err_too_large'               => 'File size is %d byte,  '
                                    . 'only %d byte are allowed!',
     'err_too_large2'              => 'File size is too large,  '

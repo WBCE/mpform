@@ -43,11 +43,22 @@ if((!isset($_POST['field_id']) OR !is_numeric($_POST['field_id']))
 }
 
 require_once(WB_PATH.'/modules/mpform/constants.php');
+require_once(WB_PATH.'/modules/mpform/functions.php');
 
 // Include WB admin wrapper script
 $update_when_modified = TRUE; // Tells script to update when this page was last updated
 $admin_header = FALSE;
 require(WB_PATH.'/modules/admin.php');
+
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
+// the field must belong to this section
+if (!mpform_item_in_section('fields', $field_id, $section_id)) {
+    $admin->print_error($MESSAGE['GENERIC_SECURITY_ACCESS'],
+        ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
+    exit();
+}
 if (( method_exists( $admin, 'checkFTAN' ) && (!$admin->checkFTAN()))
     && (!(defined('MPFORM_SKIP_FTAN')&&(MPFORM_SKIP_FTAN)))){
     $admin->print_header();
@@ -60,7 +71,7 @@ if (( method_exists( $admin, 'checkFTAN' ) && (!$admin->checkFTAN()))
 
 if (( method_exists( $admin, 'checkIDKEY' ))
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY)))) {
-    $fid = $admin->getIDKEY($field_id);
+    $fid = $admin->getIDKEY($field_id, 'mpform_field');
 } else {
     $fid = $field_id;
 }
@@ -148,9 +159,9 @@ $database->query(
         . " `extraclasses` = '$extraclasses',"
         . " `help` = '$help'"
         . " WHERE field_id = '$field_id'");
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
-    $admin->print_error($database->get_error());
+    $admin->print_error(mpform_db_error());
     $admin->print_footer();
 }
 
@@ -220,7 +231,8 @@ if(is_numeric($list_count)) {
                 ) . $defcode;
         }
     }
-    $value = implode(',', $values);
+    // the option values come unescaped from get_post()
+    $value = mpform_escape_string(implode(',', $values));
 }
 
 // Get extra fields for field-type-specific settings
@@ -398,6 +410,8 @@ if ($admin->get_post('type') == 'textfield'
         $value = $iFID;
         $extra = "";
     }
+    // built from stored titles and option values
+    $value = mpform_escape_string((string) $value);
 
     $database->query(
         "UPDATE ".TP_MPFORM."fields"
@@ -487,14 +501,12 @@ if ($admin->get_post('type') == 'textfield'
         . " WHERE field_id = '$field_id'"
     );
 } elseif ($admin->get_post('type') == 'date') {
-    $length = int_not0($admin->get_post_escaped('length'));
-    $value
-        = str_replace(array("[[", "]]"),
-            '',
-            htmlspecialchars(
-                $admin->get_post_escaped('value') ?? '', ENT_QUOTES
-            )
-        );
+    // default value from the date picker: YYYY-MM-DD or nothing
+    $length = '';
+    $value = (string) $admin->get_post('value');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+        $value = '';
+    }
     $database->query(
         "UPDATE ".TP_MPFORM."fields"
              . " SET value = '$value',"
@@ -520,10 +532,10 @@ if ($admin->get_post('type') == 'textfield'
 // Check if there is a db error, otherwise say successful
 
 $sModuleUrl =  WB_URL.'/modules/'.basename(dirname(__FILE__));
-if ($database->is_error()) {
+if (mpform_db_is_error()) {
     $admin->print_header();
     $admin->print_error(
-        $database->get_error(),
+        mpform_db_error(),
         $sModuleUrl.'/modify_field.php'
         .'?page_id='.$page_id
         .'&section_id='.$section_id

@@ -37,6 +37,7 @@ if(!isset($_POST['action']) || !isset($_POST['field_id']) )
     $aRows = $_POST['field_id'];
     require_once('../../../config.php');
     // check if user has permissions to access the mpform module
+    require_once(dirname(dirname(__FILE__)).'/functions.php');
     require_once(WB_PATH.'/framework/class.admin.php');
     $admin = new admin('Pages', 'pages_modify', false, false);
     if (!($admin->is_authenticated() && $admin->get_permission('mpform', 'module'))) {
@@ -50,7 +51,7 @@ if(!isset($_POST['action']) || !isset($_POST['field_id']) )
     {
         $i = 1;
         foreach ($aRows as $recID) {
-            $id = $admin->checkIDKEY($recID,0,'key',true);
+            $id = $admin->checkIDKEY($recID, 0, 'key', true, 'mpform_field');
             // now we sanitize array
             $database->query("UPDATE `".TABLE_PREFIX."mod_mpform_fields`"
                . " SET `position` = '".$i."'"
@@ -58,9 +59,9 @@ if(!isset($_POST['action']) || !isset($_POST['field_id']) )
             $i++;
 
         }
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $aJsonRespond['success'] = false;
-            $aJsonRespond['message'] = 'db query failed: '.$database->get_error();
+            $aJsonRespond['message'] = 'db query failed: '.mpform_db_error();
             $aJsonRespond['icon'] = 'cancel.gif';
             exit(json_encode($aJsonRespond));
         }

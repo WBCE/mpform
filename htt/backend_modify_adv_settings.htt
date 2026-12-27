@@ -98,7 +98,7 @@
         </tr>
         <tr>
             <th>{TXT_UPLOAD_ONLY_EXTS}:</th>
-            <td><input name="upload_only_exts" class="setting_value_text" type="text" title="{help_extensions}" value="{upload_only_exts}" />
+            <td><input name="upload_only_exts" class="setting_value_text" type="text" required="required" title="{help_extensions}" value="{upload_only_exts}" />
             <br />
             <small>{help_extensions}</small>
             </td>

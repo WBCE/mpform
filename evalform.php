@@ -75,12 +75,28 @@ if (!function_exists('mpform_upload_one_file')) {
 
         if ($upload->isError($file)) return $file->getMessage();
 
-        if (trim($only_exts ?? '')) {
-            $a = explode(",",$only_exts ?? '');
-            $file->setValidExtensions($a,'accept');
+        // Only the extensions listed in the settings are accepted; an empty
+        // list accepts nothing. Types the web server might execute and the
+        // types blocked in the general settings are never accepted, and every
+        // part of the name counts, so "x.php.jpg" is refused as well.
+        // checked is the name the file is stored under
+        $aNameParts = explode('.', strtolower(basename((string) $filename)));
+        array_shift($aNameParts);
+        $bBlocked = false;
+        foreach ($aNameParts as $sPart) {
+            if (mpform_extension_blocked($sPart)) {
+                $bBlocked = true;
+                break;
+            }
+        }
+        $aAllowed = array_filter(explode(',', mpform_clean_extensions($only_exts ?? '')));
+        // the last extension decides (the upload class would accept any part)
+        $sLastExt = $aNameParts ? end($aNameParts) : '';
+        if ($bBlocked || !in_array($sLastExt, $aAllowed, true)) {
+            // makes the upload class refuse the file with its own message
+            $file->setValidExtensions(array('NOT_POSSIBLE_ONE'), 'accept');
         } else {
-            $a = array('NOT_POSSIBLE_ONE');
-            $file->setValidExtensions($a,'deny');
+            $file->setValidExtensions($aAllowed, 'accept', false);
         }
 
         if (!$file->isMissing()) {
@@ -323,7 +339,7 @@ if (!function_exists('eval_form')) {
             $email_from = $fetch_settings['email_from'];
             if(substr($email_from, 0, 5) == 'field') {
                 // Set the email from field to what the user entered in the specified field
-                $email_from = htmlspecialchars($admin->add_slashes($_POST[$email_from]) ?? '');
+                $email_from = htmlspecialchars((string) $admin->get_post($email_from));
             }
             if ($email_from == 'wbu') {
                 $email_from = $admin->get_email();
@@ -342,7 +358,7 @@ if (!function_exists('eval_form')) {
                 // Set the email replyto field to what the user entered in the specified field
                 $email_replyto
                     = htmlspecialchars(
-                        $admin->add_slashes($_POST[$email_replyto]) ?? ''
+                        (string) $admin->get_post($email_replyto)
                     );
             }
             if ($email_replyto == 'wbu') {
@@ -365,7 +381,7 @@ if (!function_exists('eval_form')) {
                 foreach($email_fromname as $fromname){
                     $fromnames[]
                         = htmlspecialchars(
-                            $admin->get_post_escaped($fromname) ?? '',
+                            (string) $admin->get_post($fromname),
                             ENT_QUOTES
                         );
                 }
@@ -380,7 +396,7 @@ if (!function_exists('eval_form')) {
                 // Set the success_email to field to what the user entered in the specified field
                 $success_email_to
                     = htmlspecialchars(
-                        $admin->add_slashes($_POST[$success_email_to]) ?? ''
+                        (string) $admin->get_post($success_email_to)
                     );
             }
             if ($success_email_to == 'wbu') {
@@ -404,7 +420,7 @@ if (!function_exists('eval_form')) {
             $success_email_from =     $fetch_settings['success_email_from'];
             if(substr($success_email_from, 0, 5) == 'field') {
                 // Set the email from field to what the user selected in the specified field
-                $success_email_from = $admin->add_slashes($_POST[$success_email_from]);
+                $success_email_from = $admin->get_post($success_email_from);
                 if(is_array($success_email_from))$success_email_from = $success_email_from[0];
                 $success_email_from = htmlspecialchars($success_email_from ?? '');
             }
@@ -423,7 +439,7 @@ if (!function_exists('eval_form')) {
             $success_email_fromname = $fetch_settings['success_email_fromname'];
             if(substr($success_email_fromname, 0, 5) == 'field') {
                 // Set the name from field to what the user selected in the specified field
-                $success_email_fromname = $admin->add_slashes($_POST[$success_email_fromname]);
+                $success_email_fromname = $admin->get_post($success_email_fromname);
                 if(is_array($success_email_fromname))$success_email_fromname = $success_email_fromname[0];
                 $success_email_fromname = htmlspecialchars($success_email_fromname ?? '');
             }
@@ -481,20 +497,22 @@ if (!function_exists('eval_form')) {
 
         // Captcha
         $captcha_value = "";
-        if(isset($_POST['captcha']) AND $_POST['captcha'] != '') $captcha_value = $_POST['captcha'];
-        if(isset($_POST['captcha'.$section_id]) AND $_POST['captcha'.$section_id] != '') $captcha_value = $_POST['captcha'.$section_id];
+        if(isset($_POST['captcha']) AND is_string($_POST['captcha']) AND $_POST['captcha'] != '') $captcha_value = trim($_POST['captcha']);
+        if(isset($_POST['captcha'.$section_id]) AND is_string($_POST['captcha'.$section_id]) AND $_POST['captcha'.$section_id] != '') $captcha_value = trim($_POST['captcha'.$section_id]);
 
         if($use_captcha AND (!(defined('MPFORM_SKIP_CAPTCHA')&&(MPFORM_SKIP_CAPTCHA))) ) {
-            if($captcha_value!=""){
-                if((isset($_SESSION['captcha'.$section_id])
-                    AND ($captcha_value != $_SESSION['captcha'.$section_id]))
-                    OR (!isset($_SESSION['captcha'.$section_id])
-                    AND ($captcha_value != $_SESSION['captcha']))) {
-                        $err_txt['captcha'.$section_id]
-                            = $LANG['frontend']['INCORRECT_CAPTCHA'];
-                        $fer[] = 'captcha'.$section_id;
-                }
+            if (class_exists('Captcha') && method_exists('Captcha', 'verify')) {
+                // WBCE 1.7+: the core checks the captcha (and the honeypot)
+                $bCaptchaOk = Captcha::verify($captcha_value, (string) $section_id);
             } else {
+                // WBCE 1.6: compare with the value the captcha stored in the session
+                $sCaptchaSlot = isset($_SESSION['captcha'.$section_id])
+                    ? 'captcha'.$section_id : 'captcha';
+                $bCaptchaOk = ($captcha_value != '')
+                    && isset($_SESSION[$sCaptchaSlot])
+                    && hash_equals((string) $_SESSION[$sCaptchaSlot], (string) $captcha_value);
+            }
+            if (!$bCaptchaOk) {
                 $err_txt['captcha'.$section_id] = $LANG['frontend']['INCORRECT_CAPTCHA'];
                 $fer[] = 'captcha'.$section_id;
             }
@@ -556,39 +574,42 @@ if (!function_exists('eval_form')) {
                                 );
                         }
 
+                        // if the output filter is active,
+                        // we need to revert (dot) to . and (at) to @
+                        // (using current filter settings)
+                        // otherwise the entered mail will not be accepted
+                        // and the recipient would see (dot), (at) etc.
+                        // This works on the raw input; $post_field stays
+                        // unencoded and is encoded once below.
+
+                        if ($filter_settings['email_filter']) {
+                            $post_field
+                                = str_replace(
+                                    $filter_settings['at_replacement'],
+                                    '@',
+                                    $post_field
+                                );
+                            $post_field
+                                = str_replace(
+                                   $filter_settings['dot_replacement'],
+                                   '.',
+                                   $post_field
+                                );
+                            $field_value = $post_field;
+                        }
+
                         // no injections, please
+                        // (HTML-encoded once; escaping for SQL happens
+                        // where the value is put into a query)
                         if (!is_array($post_field)) {
                             $field_value
                                 = str_replace(
                                     array("[[", "]]"),
                                     array("&#91;&#91;", "&#93;&#93;"),
                                     htmlspecialchars(
-                                        $admin->get_post_escaped(
-                                            'field'.$field_id) ?? '', ENT_QUOTES
-                                        )
-                                    );
-                        }
-
-                        // if the output filter is active,
-                        // we need to revert (dot) to . and (at) to @
-                        // (using current filter settings)
-                        // otherwise the entered mail will not be accepted
-                        // and the recipient would see (dot), (at) etc.
-
-                        if ($filter_settings['email_filter']) {
-                            $field_value
-                                = str_replace(
-                                    $filter_settings['at_replacement'],
-                                    '@',
-                                    $field_value
+                                        (string) $post_field, ENT_QUOTES
+                                    )
                                 );
-                            $field_value
-                                = str_replace(
-                                   $filter_settings['dot_replacement'],
-                                   '.',
-                                   $field_value
-                                );
-                            $post_field = $field_value;
                         }
 
                         $aReplacements = array();
@@ -644,6 +665,21 @@ if (!function_exists('eval_form')) {
                                 // only allow valid chars
                                 $err_txt[$field_id] = $LANG['frontend']['decimal_error'];
                                 $fer[]=$field_id;
+                            }
+                        }
+                        if ($field['type'] == 'date' && !is_array($post_field)
+                            && trim((string) $post_field) !== '') {
+                            // the date picker sends YYYY-MM-DD; mails and the
+                            // results table get the date in the configured format
+                            $sDate = mpform_format_date(trim((string) $post_field),
+                                $fetch_settings['date_format'] ?? '');
+                            if ($sDate === false) {
+                                $err_txt[$field_id] = isset($LANG['frontend']['date_error'])
+                                    ? $LANG['frontend']['date_error']
+                                    : 'Please enter a valid date.';
+                                $fer[]=$field_id;
+                            } else {
+                                $field_value = htmlspecialchars($sDate, ENT_QUOTES);
                             }
                         }
 
@@ -776,7 +812,7 @@ if (!function_exists('eval_form')) {
                                         )
                                     );
                                 $curr_field .= mpform_escape_string($field_value) . ", ";
-                                $lines .= mpform_escape_string($field_value) . "<br />";
+                                $lines .= $field_value . "<br />";
                             }
                             $curr_field = substr($curr_field, 0, -2);
                             $curr_field .= "'";
@@ -1015,9 +1051,19 @@ if (!function_exists('eval_form')) {
             $email_text = str_replace("{FIELD".$mpfid."}", $mpfval, $email_text);
             $success_email_text = str_replace("{FIELD".$mpfid."}", $mpfval, $success_email_text);
         }
+        // $tmp_mpform_fields is already an SQL fragment, so the values put in
+        // for the placeholders must be escaped as well
+        // ($_SESSION['href'] is escaped when it is stored, see paintform.php)
         $mpform_fields = str_replace(
             array('{DATA}', '{REFERER}', '{IP}', '{DATE}', '{USER}', '{EMAIL}'),
-            array($html_data_site, $_SESSION['href'], $ip, $now, $wb_user, $success_email_to),
+            array(
+                mpform_escape_string($html_data_site),
+                $_SESSION['href'],
+                mpform_escape_string($ip),
+                mpform_escape_string($now),
+                mpform_escape_string($wb_user),
+                mpform_escape_string($success_email_to)
+            ),
             $tmp_mpform_fields
         );
         // Check if the user forgot to enter values into all the required fields
@@ -1211,7 +1257,7 @@ if (!function_exists('eval_form')) {
                             . " `started_when` = '".$started_when."', "
                             . " `session_id` = '".$us."'"
                         );
-                        if($database->is_error()) {
+                        if(mpform_db_is_error()) {
                             $success = false;
                             echo $TEXT['DATABASE']. " ";
                         } else {
@@ -1234,7 +1280,7 @@ if (!function_exists('eval_form')) {
                                              . " FROM ".TP_MPFORM."submissions"
                                              . " WHERE submission_id = '$submission_id'"
                                         );
-                                        if($database->is_error()) {
+                                        if(mpform_db_is_error()) {
                                             $success = false;
                                             echo $TEXT['DATABASE']. " ";
                                         }
@@ -1285,11 +1331,11 @@ if (!function_exists('eval_form')) {
                                         $sSQL = "ALTER TABLE ".TP_MPFORM."results_$suffix"
                                               . " add `submission_id` INT NOT NULL DEFAULT '0' AFTER `referer`";
                                         $database->query($sSQL);
-                                        if($database->is_error()) {
+                                        if(mpform_db_is_error()) {
                                             echo $TEXT['DATABASE']
                                               . " "
                                               . $qs."<br />"
-                                              . $database->get_error();
+                                              . mpform_db_error();
                                             $success = false;
                                         }
                                     }
@@ -1304,11 +1350,11 @@ if (!function_exists('eval_form')) {
                                         . "`referer` = '". $_SESSION['href'] ."'"
                                         . $field_empty;
                                     $database->query($qs);
-                                    if($database->is_error()) {
+                                    if(mpform_db_is_error()) {
                                         echo $TEXT['DATABASE']
                                           . " "
                                           . $qs."<br />"
-                                          . $database->get_error();
+                                          . mpform_db_error();
                                         $success = false;
                                     }
                                 }
@@ -1330,11 +1376,11 @@ if (!function_exists('eval_form')) {
                                       . str_replace($lf, " ", $mpform_fields)
                                       . " WHERE session_id = '$us' LIMIT 1";
                                     $database->query($qs);
-                                    if($database->is_error()) {
+                                    if(mpform_db_is_error()) {
                                         echo $TEXT['DATABASE']
                                           . " "
                                           . $qs."<br />"
-                                          . $database->get_error();
+                                          . mpform_db_error();
                                         $success = false;
                                     }
                                 }
@@ -1358,12 +1404,12 @@ if (!function_exists('eval_form')) {
                                                 ." FROM ".TP_MPFORM."results_$suffix"
                                                 ." WHERE session_id = '$submission_id'"
                                             );
-                                            if($database->is_error()) {
+                                            if(mpform_db_is_error()) {
                                                 $success = false;
                                                 echo $TEXT['DATABASE']
                                                 . " "
                                                 . $qs."<br />"
-                                                . $database->get_error();
+                                                . mpform_db_error();
                                               $success = false;
                                             }
                                             $num_to_remove -= 1;

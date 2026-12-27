@@ -81,6 +81,8 @@ $GLOBALS['_PEAR_error_handler_stack']    = array();
  * @since      Class available since PHP 4.0.2
  * @link        http://pear.php.net/manual/en/core.pear.php#core.pear.pear
  */
+// old code that sets undeclared properties (deprecated since PHP 8.2)
+#[\AllowDynamicProperties]
 class PEAR
 {
     /**
@@ -219,7 +221,7 @@ class PEAR
             );
         }
         return call_user_func_array(
-            array(get_class(), '_' . $method),
+            array(__CLASS__, '_' . $method),
             array_merge(array($this), $arguments)
         );
     }
@@ -232,7 +234,7 @@ class PEAR
             );
         }
         return call_user_func_array(
-            array(get_class(), '_' . $method),
+            array(__CLASS__, '_' . $method),
             array_merge(array(null), $arguments)
         );
     }
@@ -295,7 +297,7 @@ class PEAR
      */
     public static function isError($data, $code = null)
     {
-        if (!is_a($data, 'PEAR_Error')) {
+        if (!($data instanceof PEAR_Error)) {
             return false;
         }
 
@@ -828,6 +830,8 @@ function _PEAR_call_destructors()
  * @see        PEAR::raiseError(), PEAR::throwError()
  * @since      Class available since PHP 4.0.2
  */
+// old code that sets undeclared properties (deprecated since PHP 8.2)
+#[\AllowDynamicProperties]
 class PEAR_Error
 {
     var $error_message_prefix = '';

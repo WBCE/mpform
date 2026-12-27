@@ -28,6 +28,9 @@ require(WB_PATH.'/framework/class.order.php');
 
 require_once(dirname(__FILE__).'/constants.php');
 
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
+
 // Get new order
 $order = new order(TP_MPFORM.'fields', 'position', 'field_id', 'section_id');
 $position = $order->get_new($section_id);
@@ -47,7 +50,7 @@ $database->query(
 
 $sUrlToGo = ADMIN_URL.'/pages/modify.php?page_id='.$page_id;
 
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
     $admin->print_error("Could not add field to database", $sUrlToGo);
     $admin->print_footer();
@@ -55,7 +58,7 @@ if($database->is_error()) {
 }
 
 // Get the id
-$field_id = $database->get_one("SELECT LAST_INSERT_ID()");
+$field_id = mpform_db_value("SELECT LAST_INSERT_ID()");
 
 // Check whether results table exists, create it if not
 $ts = $database->query("SELECT "
@@ -80,7 +83,7 @@ if ($suffix != "DISABLED"){
             . " )";
         $database->query($sSQL);
 
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $admin->print_header();
             $admin->print_error("could not add results table", $sUrlToGo);
             $admin->print_footer();
@@ -99,7 +102,7 @@ if ($suffix != "DISABLED"){
               . " add `field".$field_id."` TEXT NOT NULL";
         $database->query($sSQL);
 
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $admin->print_header();
             $admin->print_error("could not add field to results table", $sUrlToGo);
             $admin->print_footer();
@@ -111,7 +114,7 @@ if ($suffix != "DISABLED"){
 $iFID = $field_id;
 if( (method_exists($admin, 'getIDKEY'))
     && (!(defined('MPFORM_SKIP_IDKEY')&&(MPFORM_SKIP_IDKEY)))){
-    $iFID = $admin->getIDKEY($iFID);
+    $iFID = $admin->getIDKEY($iFID, 'mpform_field');
 }
 
 // Say that a new record has been added, then redirect to modify page
@@ -120,9 +123,9 @@ $sUrlToGo =  WB_URL
     . '?page_id='.(int)$page_id.'&section_id='
     . (int)$section_id.'&field_id='.$iFID.'&success=add';
 
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
-    $admin->print_error($database->get_error(), $sUrlToGo);
+    $admin->print_error(mpform_db_error(), $sUrlToGo);
     $admin->print_footer();
 } else {
    if(headers_sent())

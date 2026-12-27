@@ -26,7 +26,11 @@
             var oLink = $(this).find('a');
             var iRecordID = oElement.attr("id").substring(4);
             var iSectionID = oElement.attr("rel");
-            var oRecord = $("tr#" + aOpts.DB_COLUMN +'_'+ iRecordID);
+            // field rows are named "field_id:<IDKEY>", submission rows
+            // "submission_id_<id>"; the IDKEY may contain "/", so look the
+            // row up by id instead of building a selector
+            var oRecord = $(document.getElementById(aOpts.DB_COLUMN + ':' + iRecordID)
+                || document.getElementById(aOpts.DB_COLUMN + '_' + iRecordID));
 
             if (confirm(LANG.SURE_DELETE_RECORD)) {
 

@@ -31,6 +31,7 @@ require('../../config.php');
 @include_once(WB_PATH .'/framework/module.functions.php');
 
 require_once(dirname(__FILE__).'/constants.php');
+require_once(dirname(__FILE__).'/functions.php');
 
 
 // obtain module directory
@@ -45,6 +46,9 @@ $update_when_modified = true;
 // include WB admin wrapper script to check permissions
 $admin_header = false;
 require(WB_PATH . '/modules/admin.php');
+
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
 if (( method_exists( $admin, 'checkFTAN' )  && (!$admin->checkFTAN()))
     && (!(defined('MPFORM_SKIP_FTAN')&&(MPFORM_SKIP_FTAN)))) {
     $admin->print_header();
@@ -155,6 +159,40 @@ if ($results && $row = $results->fetchRow()) {
             . "</b> is required to be installed before you can import this section!";
 */
 
+// only the tables of this module may be filled, and only with their own columns
+// (table and column names come from the uploaded file)
+$aImportTables = array('mod_mpform_fields', 'mod_mpform_settings');
+$aImportColumns = array();
+if ($err == "") {
+    foreach ($xml->export_section_table as $oTable) {
+        $sTable = (string) $oTable->tablename;
+        if (!in_array($sTable, $aImportTables, true)) {
+            $err = $MESSAGE['GENERIC_SECURITY_ACCESS'] . ' (' . htmlspecialchars($sTable) . ')';
+            break;
+        }
+        if (!isset($aImportColumns[$sTable])) {
+            $aImportColumns[$sTable] = array();
+            $oCols = $database->query("SHOW COLUMNS FROM `" . TABLE_PREFIX . $sTable . "`");
+            while ($oCols && $aCol = $oCols->fetchRow()) {
+                $aImportColumns[$sTable][] = $aCol['Field'];
+            }
+        }
+        foreach ($oTable->export_section_row as $oRow) {
+            foreach ($oRow->export_section_field as $oField) {
+                $sColumn = (string) $oField->fieldn;
+                if (!in_array($sColumn, $aImportColumns[$sTable], true)) {
+                    $err = $MESSAGE['GENERIC_SECURITY_ACCESS']
+                         . ' (' . htmlspecialchars($sTable . '.' . $sColumn) . ')';
+                    break 3;
+                }
+            }
+        }
+    }
+}
+
+// exports without <value_format>raw</value_format> contain the values with addslashes()
+$bImportSlashed = ($err != "") || ((string) $xml->module->value_format !== 'raw');
+
 if ($err!=""){
     $admin->print_error($err,
     ADMIN_URL.'/pages/modify.php?page_id='.(int)$page_id);
@@ -235,8 +273,12 @@ while ($i < $num_tables) {
                 ->export_section_row[$j]
                 ->export_section_field[$k]
                 ->fieldv;
+            $fn = (string) $fn;
+            $fv = (string) $fv;
+            if ($bImportSlashed) $fv = stripslashes($fv);
             if ($fn == 'page_id') $fv = $page_id;
             if ($fn == 'section_id') $fv = $section_id;
+            $fv = mpform_escape_string((string) $fv);
             if ($fn != $aif) {  // skip auto_increment field!
                 if ($field_names == "") {
                     $field_names  = "`$fn`";
@@ -250,14 +292,14 @@ while ($i < $num_tables) {
         }
         $sql = "INSERT INTO $tn ($field_names) VALUES ($field_values)";
         $i_result = $database->query($sql);
-        if ($database->is_error()) {
-            echo "<br />ERROR: " . $database->get_error() . "<br />\n";
+        if (mpform_db_is_error()) {
+            echo "<br />ERROR: " . mpform_db_error() . "<br />\n";
             $ok = false;
         } else {
             // echo "DEBUG: Inserted row succesfully<br />\n";
             if ($mpform_extra_f) {
                 // Get the new field id
-                $field_id = $database->get_one("SELECT LAST_INSERT_ID()");
+                $field_id = mpform_db_value("SELECT LAST_INSERT_ID()");
                 if ($mpform_import_fields != "") $mpform_import_fields .= ", ";
                 $mpform_import_fields .= "ADD `field$field_id` TEXT NOT NULL";
             }
@@ -309,8 +351,8 @@ if ($ok) {
          . " SET `module` = '$import_module_name'"
          . " WHERE `section_id` = '$section_id' LIMIT 1";
     $database->query($sql);
-    if ($database->is_error()) {
-        echo "<br />ERROR: " . $database->get_error() . "<br />\n";
+    if (mpform_db_is_error()) {
+        echo "<br />ERROR: " . mpform_db_error() . "<br />\n";
         $ok = false;
     } else {
         echo "<br />Changed section succesfully to type $import_module_name<br />\n";

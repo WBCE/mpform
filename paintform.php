@@ -324,26 +324,6 @@ if (!function_exists('paint_form')) {
             $_SESSION['href'] = 'unknown';
         }
 
-        $jscal_today = '';
-        // Do i need to include calendar files ?
-        $query_fields
-            = $database->query(
-                "SELECT *"
-                    . " FROM ".TP_MPFORM."fields"
-                    . " WHERE section_id = '$iSID'"
-                    . " AND type = 'date'"
-            );
-        if($query_fields->numRows() > 0) {
-            // include jscalendar-setup
-            $jscal_use_time = true; // whether to use a clock, too
-            require_once(dirname(__FILE__) . "/jscalendar.php");
-            // - first-day-of-week (0-sunday, 1-monday, ...)
-            // (default: 0(EN) or 1(everything else))
-            $jscal_firstday = "1";
-            //"%Y-%m-%d"; // - format for jscalendar
-            // (default: from wb-backend-date-format)
-            if ($date_format) $jscal_ifformat = $date_format;
-        }
 
         $sActionAttr = htmlspecialchars(strip_tags($_SERVER['SCRIPT_NAME'] ?? ''));
         if($sActionAttr == "") $sActionAttr = $wb->page_link($wb->page['link']);
@@ -396,7 +376,6 @@ if (!function_exists('paint_form')) {
                      . " ORDER BY position ASC"
             );
         $bFileSizeHintShown=false;
-        $cla= array();
         $bLoadHelpJS = false;
         $bTableLayout = (stripos($header, "<table") !== false);
         if($query_fields->numRows() > 0) {
@@ -865,40 +844,22 @@ if (!function_exists('paint_form')) {
                     break;
 
                     case 'date':
-                        $cla['field'.$iFID] = "field".$iFID;
                         $sValue
                             = (isset ($_SESSION['mpf']['field'.$iFID])
                                 ? $_SESSION['mpf']['field'.$iFID]
                                 : $value
                             );
+                        // the browser's own date picker, the value is YYYY-MM-DD
+                        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $sValue)) {
+                            $sValue = '';
+                        }
                         $aReplacements['{FIELD}']
-                            = '<table cellpadding="0" cellspacing="0" border="0">'
-                            . PHP_EOL
-                            . '<tr>'
-                            . PHP_EOL
-                            . '<td>'
-                            . PHP_EOL
-                            . '<input type="text" name="field'.$iFID.'"'
+                            = '<input type="date"'
+                            . ' name="field'.$iFID.'"'
                             . ' id="field'.$iFID.'"'
-                            . $maxlength
-                            . ' value="'
-                            . $sValue
-                            . '" class="'.$field_classes.' '.$sErrClass.'date"  '
-                            . "$readonly />"
-                            . '</td>'
-                            . PHP_EOL
-                            .'<td>'
-                            .PHP_EOL
-                            .'<img src="'.MPFORM_ICONS
-                            .'cal.gif"'
-                            . ' id="field'
-                            .$iFID.'_trigger"'
-                            . ' class="'.MPFORM_CLASS_PREFIX.'date_img"'
-                            . ' title="'.$TEXT['CALENDAR']
-                            .'" alt="'.$TEXT['CALENDAR'].'" />'
-                            ."</td>"
-                            .PHP_EOL
-                            ."</tr></table>".PHP_EOL;
+                            . ' value="'.$sValue.'"'
+                            . ' class="'.$field_classes.' '.$sErrClass.'date" '
+                            . "$readonly />";
                     break;
                 } // switch...case
 
@@ -1005,26 +966,6 @@ if (!function_exists('paint_form')) {
 
         if($bLoadHelpJS) {
             js_for_help();
-        }
-        foreach($cla as $k => $v) {
-            $sJS = '<script type="text/javascript">'.PHP_EOL;
-            $sJS .= "Calendar.setup( {
-                inputField  : \"$k\",
-                ifFormat    : \"$jscal_ifformat\",
-                button      : \"$k"."_trigger\",
-                firstDay    : $jscal_firstday,
-                ";
-            if (isset($jscal_use_time) && $jscal_use_time==TRUE) {
-                $sJS .= "showsTime : \"true\",
-                timeFormat : \"24\",
-                ";
-            }
-            $sJS .= "date  : \"$jscal_today\",
-                range  : [1970, 2037],
-                step : 1
-            } );
-            </script>";
-            echo $sJS;
         }
     }
 }

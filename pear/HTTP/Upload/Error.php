@@ -22,6 +22,8 @@ define('HTTP_UPLOAD_DEFAULT_CHMOD', 0660);
  * @category HTTP
  * @access public
  */
+// old code that sets undeclared properties (deprecated since PHP 8.2)
+#[\AllowDynamicProperties]
 class HTTP_Upload_Error extends PEAR
 {
     /**

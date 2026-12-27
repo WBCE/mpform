@@ -6,13 +6,13 @@
  *
  * @category            page
  * @module              mpform
- * @version             1.3.44
+ * @version             1.4.1
  * @authors             Frank Heyne, NorHei(heimsath.org), Christian M. Stefan (Stefek), Martin Hecht (mrbaseman) and others
  * @copyright           (c) 2009-2013 Frank Heyne, Stefek, Norhei, 2014-2022 Martin Hecht (mrbaseman)
  * @url                 https://github.com/mrbaseman/mpform
  * @license             GNU General Public License
- * @platform            2.8.x
- * @requirements        php >= 5.3
+ * @platform            WBCE 1.6.11 | 1.7.0
+ * @requirements        php >= 7.4
  *
  **/
  /* This file defines the variables required for WebsiteBaker CMS. */
@@ -20,8 +20,8 @@
 $module_directory   = 'mpform';
 $module_name        = 'mpForm';
 $module_function    = 'page';
-$module_version     = '1.3.47';
-$module_platform    = '2.8.x';
+$module_version     = '1.4.1';
+$module_platform    = '1.6.11 | 1.7.0';
 $module_status      = 'stable';
 $module_author      = 'Frank Heyne, NorHei(heimsath.org), Christian M. Stefan (Stefek), Martin Hecht (mrbaseman) and others';
 $module_license     = 'GNU General Public License';

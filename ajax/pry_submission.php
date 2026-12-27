@@ -27,6 +27,10 @@ $mod_dir = 'mpform';
 // Include WB admin wrapper script
 $admin_header = FALSE;
 require(WB_PATH.'/modules/admin.php');
+require_once(dirname(dirname(__FILE__)).'/functions.php');
+
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
 
 
 // Get id
@@ -35,7 +39,11 @@ if(!isset($_GET['submission_id'])) {
     echo 'irgendwas geht nicht';
     exit(0);
 } else {
-    $iSubmissionID = $_GET['submission_id'];
+    $iSubmissionID = (int) $_GET['submission_id'];
+}
+// only submissions of this section
+if (!mpform_item_in_section('submissions', $iSubmissionID, $section_id)) {
+    exit(0);
 }
 
 // Get submission details

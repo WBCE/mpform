@@ -1,380 +1,507 @@
-@import url("../../include/jscalendar/calendar-system.css");
+/*
+ * mpForm – frontend styles
+ *
+ * Colours and sizes are variables: to adapt the form to a template it is
+ * usually enough to change the values in the first rule.
+ * Layout: label and field side by side, one below the other on narrow
+ * screens. Forms with the old table layout are styled as well.
+ */
 
-/* calendar: */
-
-.calendar .nav {
-    background: #DDDDDD url("../../include/jscalendar/menuarrow.gif") no-repeat 100% 100%;
+div.mpform,
+div.mpform_missing,
+div.mpform_results {
+    --mpf-accent: #1f5fa8;         /* buttons, focus, checked boxes */
+    --mpf-accent-text: #ffffff;
+    --mpf-text: #1b1d21;           /* text in fields */
+    --mpf-field-bg: #ffffff;
+    --mpf-border: #858b94;         /* 3.4:1 on white */
+    --mpf-muted: #555b63;          /* hints, 7:1 on white */
+    --mpf-panel: #f3f5f8;          /* fieldsets, headings */
+    --mpf-error: #b3261e;          /* 6.5:1 on white */
+    --mpf-error-bg: #fdf1f0;
+    --mpf-success: #1e6b34;
+    --mpf-success-bg: #eef7f0;
+    --mpf-radius: 0.375rem;
+    --mpf-gap: 0.85rem;
+    --mpf-label-width: 13rem;
 }
-
-.calendar .combo {
-    z-index: 99;
-}
-
-
-/* new classes: */
 
 div.mpform {
-    background-color:#fff;
+    max-width: 48rem;
+    margin: 0 0 2rem;
+    line-height: 1.5;
 }
 
-div.mpform p {
-    padding:1px;
-    margin:1px;
+div.mpform *,
+div.mpform *::before,
+div.mpform *::after {
+    box-sizing: border-box;
 }
 
-div.mpform p.help_txt {
-    color:#600;
-}
+/* ---- layout (div based field loop) ------------------------------------ */
 
+div.mpform form,
 div.mpform fieldset {
-    padding: 0px 6px 6px 6px;
-    margin: 6px 0px 16px 0px;
-    background-color: #f7f7f7;
-    width: 610px;
+    display: grid;
+    grid-template-columns: minmax(8rem, var(--mpf-label-width)) minmax(0, 1fr);
+    column-gap: 1.25rem;
+    row-gap: var(--mpf-gap);
+    align-items: start;
 }
 
-/* IE7 specific: */
-*:first-child+html div.mpform fieldset {
-    padding: 6px 6px 6px 6px;
-    margin: 22px 0px 24px 0px;
-}
-
-div.mpform legend {
-    padding: 6px 6px 0px 6px;
-    margin: 0px 0 20px 0;
-    background-color: #f7f7f7;
-    border-left: 1px solid #666;
-    border-top: 1px  solid #666;
-    border-right: 1px  solid #666;
-    font-weight: bold;
-}
-
-/* IE7 specific: */
-*:first-child+html div.mpform legend {
-    padding: 2px 6px 0px 6px;
-    margin: -22px 0 10px 0;
-}
-
-
-/* >>>>>>>> Layout without main table: */
-div.mpform div.newline {
-    clear: both;
-    margin: 0;
-    padding: 0;
-    margin: 0px;
-    border-width: 0px;
-    height: 0px;
-    width: 100%;
+/* everything that is no label or field uses the full width */
+div.mpform form > *,
+div.mpform fieldset > * {
+    grid-column: 1 / -1;
 }
 
 div.mpform div.questionbox {
-    clear: left;
-    float:left;
-    width:180px;
-    height:auto;
-    padding: 4px;
-    margin: 2px 0px 2px 2px;
-    border-width: 0px;
-    text-align: right;
-}
-
-div.mpform fieldset div.questionbox {
-    clear: left;
-    float:left;
-    width: 172px;
-    height:auto;
-    padding: 4px;
-    margin: 2px 0px 2px 2px;
-    border-width: 0px;
-    text-align: right;
+    grid-column: 1;
+    padding-top: 0.5rem;
+    font-weight: 600;
+    text-align: left;
 }
 
 div.mpform div.answerbox {
-    float:left;
-    width:420px;
-    height:auto;
-    padding: 4px;
-    margin: 2px 2px 2px 0;
+    grid-column: 2;
+    min-width: 0;
 }
 
-div.mpform fieldset div.answerbox {
-    float:left;
-    width: 412px;
-    height:auto;
-    padding: 4px;
-    margin: 2px 2px 2px 0px;
-    border: 0px;
+div.mpform div.newline {
+    display: none;
 }
 
-div.mpform div.submitbox {
-    clear: both;
-    float: left;
-    width: 602px;
-    height: 26px;
-    padding: 8px;
-    margin: 2px;
-    text-align: center;
+/* spacers of the old float layout next to file fields */
+div.mpform div.questionbox span.mpform_small {
+    display: none;
 }
 
-div.mpform div.submitbox input {
+div.mpform fieldset {
+    margin: 0.5rem 0 0;
+    padding: 1rem 1.25rem 1.25rem;
+    border: 1px solid var(--mpf-border);
+    border-radius: var(--mpf-radius);
+    background: var(--mpf-panel);
+    min-width: 0;
+}
+
+/* fields in a fieldset line up with the fields outside */
+div.mpform fieldset {
+    grid-template-columns:
+        minmax(6.5rem, calc(var(--mpf-label-width) - 1.25rem - 1px))
+        minmax(0, 1fr);
+}
+
+div.mpform legend {
+    padding: 0 0.5rem;
+    font-weight: 700;
+}
+
+/* headings (field type "heading") */
+div.mpform .mpform_heading {
+    margin-top: 0.75rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 2px solid var(--mpf-accent);
+}
+
+div.mpform .mpform_heading h1,
+div.mpform .mpform_heading h2,
+div.mpform .mpform_heading h3,
+div.mpform .mpform_heading h4 {
+    margin: 0;
+    font-size: 1.15em;
+}
+
+/* ---- fields ------------------------------------------------------------ */
+
+div.mpform input[type="text"],
+div.mpform input[type="email"],
+div.mpform input[type="number"],
+div.mpform input[type="date"],
+div.mpform input[type="tel"],
+div.mpform input[type="url"],
+div.mpform input[type="password"],
+div.mpform select,
+div.mpform textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-height: 2.6rem;
+    padding: 0.5rem 0.7rem;
+    font: inherit;
+    color: var(--mpf-text);
+    background: var(--mpf-field-bg);
+    border: 1px solid var(--mpf-border);
+    border-radius: var(--mpf-radius);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+div.mpform input[type="date"] {
+    width: auto;
+    min-width: 11rem;
+}
+
+div.mpform select[multiple] {
+    min-height: 7rem;
+}
+
+div.mpform textarea {
+    min-height: 8rem;
+    resize: vertical;
+}
+
+div.mpform input[type="file"] {
+    display: block;
+    max-width: 100%;
+    padding: 0.4rem 0;
+    font: inherit;
+}
+
+div.mpform input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    color: var(--mpf-text);
+    background: var(--mpf-panel);
+    border: 1px solid var(--mpf-border);
+    border-radius: var(--mpf-radius);
     cursor: pointer;
-    border: 2px solid #999;
-    color:#666;
-    text-align: center;
-    width: 200px;
-    margin: 2px 2px 2px 180px;
-}
-/* <<<<<<<<< Layout without main table */
-
-.mpform_title,
-.mpform_help {
-    font-weight: normal;
-    vertical-align: top;
-    padding: 6px;
-    background-color: #f7f7f7;
-    text-align: left;
-    color: black;
 }
 
-.mpform_help {
-    max-width: 16px !important;
-    max-height: 16px !important;
+div.mpform input:focus-visible,
+div.mpform select:focus-visible,
+div.mpform textarea:focus-visible {
+    outline: none;
+    border-color: var(--mpf-accent);
+    box-shadow: 0 0 0 3px rgba(31, 95, 168, 0.3);
 }
 
-.mpform_error .mpform_title,
-.mpform_error .mpform_field,
-.captcha_err  .mpform_title,
-.captcha_err  .mpform_field {
-    color: red !important;
+div.mpform input[readonly],
+div.mpform textarea[readonly],
+div.mpform .mpform_readonly input,
+div.mpform .mpform_readonly textarea {
+    background: var(--mpf-panel);
+    color: var(--mpf-muted);
 }
 
-.mpform_field {
-    width:460px;
-    background-color:#eee;
-    padding:6px;
-}
-
-.mpform_date,
-.mpform_email,
-.mpform_textarea,
-.mpform_text,
-.mpform_select {
-    background-color:#F4F4f4;
-}
-
-.mpform_err_date,
-.mpform_err_email,
-.mpform_err_textarea,
-.mpform_err_text,
-.mpform_err_radio,
-.mpform_err_radio_label,
-.mpform_err_select,
-.mpform_err_select_label,
-.mpform_err_checkbox,
-.mpform_err_checkbox_label,
-.captcha_err,
-.captcha_err input {
-    background-color:#F4A4A4 !important;
-    border: 1px solid red !important;
-}
-
-div.mpform_missing {
-    background-color: red;
-    border: 2px solid yellow;
-    color: yellow;
-    font-weight: bold;
-    padding: 6px;
-}
-
-.mpform_textfield.mpform_readonly input.mpform_text {
-    background-color: #ddd;
-}
-
-/* old classes: */
-.mpform_date:hover,
-.mpform_email:hover,
-.mpform_textarea:hover,
-.mpform_text:hover,
-.mpform_radio:hover,
-.mpform_select:hover,
-.mpform_checkbox:hover,
-.mpform_err_date:hover,
-.mpform_err_email:hover,
-.mpform_err_textarea:hover,
-.mpform_err_text:hover,
-.mpform_err_radio:hover,
-.mpform_err_select:hover,
-.mpform_err_checkbox:hover {
-    background-color: white;
-}
-
-.mpform_date,
-.mpform_err_date{
-    width: 120px;
-}
-
-.mpform_date_img{
+/* radio buttons and checkboxes */
+div.mpform input[type="radio"],
+div.mpform input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.5rem 0.45rem 0 0;
+    vertical-align: -0.15rem;
+    accent-color: var(--mpf-accent);
     cursor: pointer;
+}
+
+div.mpform .mpform_radio_label,
+div.mpform .mpform_checkbox_label,
+div.mpform .mpform_err_radio_label,
+div.mpform .mpform_err_checkbox_label {
+    cursor: pointer;
+}
+
+/* required marker and hints */
+div.mpform .mpform_required.required,
+div.mpform span.mpform_required {
+    margin-left: 0.15rem;
+    color: var(--mpf-error);
+}
+
+div.mpform span.mpform_small {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.875em;
+    color: var(--mpf-muted);
+}
+
+/* help icon next to the label */
+div.mpform .mpform_help {
+    display: inline-block;
+    margin-left: 0.35rem;
+    vertical-align: middle;
+}
+
+div.mpform .mpform_help:empty {
+    display: none;
+}
+
+div.mpform .mpform_img_help,
+div.mpform .mpform_a_img {
+    width: 16px;
+    height: 16px;
     border: 0;
     vertical-align: middle;
 }
-.mpform_email,
-.mpform_err_email {
-    width:410px;
+
+div.mpform p.help_txt {
+    margin: 0.35rem 0 0;
+    font-size: 0.875em;
+    color: var(--mpf-muted);
 }
 
-.mpform_text,
-.mpform_err_text {
-    width:410px;
-}
-.mpform_radio,
-.mpform_err_radio{
-    width: 18px;
-}
-.mpform_checkbox,
-.mpform_err_checkbox{
-    width: 24px;
-}
-.mpform_select,
-.mpform_err_select{
-    width:410px;
+/* ---- submit -------------------------------------------------------------- */
+
+div.mpform div.submitbox {
+    margin-top: 0.5rem;
+    padding-left: calc(var(--mpf-label-width) + 1.25rem);
 }
 
-.mpform_heading {
-    width:98%;
-    font-weight: bold;
-    background-color: #777;
-    color:#fff;
-    padding: 5px;
-}
-
-.mpform_submit {
+div.mpform .mpform_submit,
+div.mpform div.submitbox input[type="submit"],
+div.mpform div.submitbox button {
+    display: inline-block;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.6rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--mpf-accent-text);
+    background: var(--mpf-accent);
+    border: 1px solid var(--mpf-accent);
+    border-radius: var(--mpf-radius);
     cursor: pointer;
-}
-.mpform_submit:hover{
-}
-
-span.mpform_required {
-    color:red;
+    transition: filter 0.15s;
 }
 
-span.mpform_small {
-    font-size:9px;
+div.mpform .mpform_submit:hover,
+div.mpform div.submitbox input[type="submit"]:hover {
+    filter: brightness(0.88);
 }
 
-
-.captcha input {
-    background-color:#F4F4F4;
-    border: 1px solid #CCCCCC;
+div.mpform .mpform_submit:focus-visible,
+div.mpform div.submitbox input[type="submit"]:focus-visible {
+    outline: 3px solid var(--mpf-accent);
+    outline-offset: 2px;
 }
 
-.captcha .captcha_expl{
-    font-weight:normal;
+/* ---- errors and messages ------------------------------------------------- */
+
+div.mpform .mpform_missing,
+div.mpform_missing {
+    max-width: 48rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    color: var(--mpf-error);
+    background: var(--mpf-error-bg);
+    border: 1px solid var(--mpf-error);
+    border-left-width: 4px;
+    border-radius: var(--mpf-radius);
 }
 
-.mpform_a_img{
-    border:0;
-}
-.mpform_img_help{
-    border:0;
-    width:16px;
-    height:16px;
+div.mpform .mpform_error,
+div.mpform .captcha_err {
+    color: var(--mpf-error);
 }
 
-.mpform_help_box_td{
-    border:1px solid #666666;
-    padding:6px;
-    background-color:#ffffff;
-    color:#003366;
+div.mpform .answerbox .mpform_err_text,
+div.mpform .answerbox .mpform_err_email,
+div.mpform .answerbox .mpform_err_date,
+div.mpform .answerbox .mpform_err_textarea,
+div.mpform .answerbox .mpform_err_select,
+div.mpform .captcha_err input,
+div.mpform table .mpform_err_text,
+div.mpform table .mpform_err_email,
+div.mpform table .mpform_err_date,
+div.mpform table .mpform_err_textarea,
+div.mpform table .mpform_err_select {
+    border: 2px solid var(--mpf-error);
+    background: var(--mpf-error-bg);
 }
 
-.mpform_help_box_div{
-   background-color:#5587B1;
+div.mpform .mpform_err_radio,
+div.mpform .mpform_err_checkbox {
+    outline: 2px solid var(--mpf-error);
+    outline-offset: 1px;
 }
 
-.mpform_help_box_hr {
-    width:100%;
-    margin: 5px 0 ;
-    padding:0px;
+div.mpform .answerbox > p {
+    margin: 0.35rem 0 0;
+    font-size: 0.875em;
+    font-weight: 600;
+    color: var(--mpf-error);
 }
 
-h5.mpform_help_box_h5 {
-    color:#fff;
-    background-color:#5587B1;
-    font-size:1.0em;
-    font-weight:bold;
-    margin:0;
-    padding:5px;
+div.mpform .answerbox > p:empty {
+    display: none;
 }
 
-.mpform_help_box_h6 {
-    color:#003366;
-    background-color:#ccf;
-    font-size:1.0em;
-    font-weight:normal;
-    margin:0;
-    padding:4px;
+div.mpform_results,
+div.mpform .mpform_results {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    color: var(--mpf-success);
+    background: var(--mpf-success-bg);
+    border: 1px solid var(--mpf-success);
+    border-left-width: 4px;
+    border-radius: var(--mpf-radius);
 }
 
-div.mpform_results {
-    background-color: #cfc;
-    border: 2px solid #090;
-    padding: 6px;
+/* captcha */
+div.mpform .captcha input {
+    width: auto;
+    min-height: 2.6rem;
+    padding: 0.5rem 0.7rem;
+    font: inherit;
+    border: 1px solid var(--mpf-border);
+    border-radius: var(--mpf-radius);
 }
 
-
-/*** Don't remove the class nixhier, this is required for ASP ***/
-.mpform_hiddenfield,
-.nixhier {
-    display:none;
+div.mpform .captcha .captcha_expl {
+    font-weight: normal;
 }
 
-/*** Popup box for displaying the help text ***/
+/* ---- old table layout ---------------------------------------------------- */
+
+div.mpform table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 var(--mpf-gap);
+}
+
+div.mpform table td,
+div.mpform table th {
+    padding: 0 0.75rem 0 0;
+    vertical-align: top;
+    text-align: left;
+}
+
+div.mpform table .mpform_title {
+    width: var(--mpf-label-width);
+    padding-top: 0.5rem;
+    font-weight: 600;
+}
+
+div.mpform table .mpform_help {
+    width: 1.5rem;
+    padding-top: 0.6rem;
+}
+
+div.mpform .mpform_help_box_td {
+    padding: 0.75rem 1rem;
+    background: var(--mpf-panel);
+    border: 1px solid var(--mpf-border);
+    border-radius: var(--mpf-radius);
+}
+
+div.mpform .mpform_help_box_hr {
+    display: none;
+}
+
+div.mpform .mpform_help_box_h5,
+div.mpform .mpform_help_box_h6 {
+    margin: 0 0 0.25rem;
+    font-size: 1em;
+    background: none;
+    color: inherit;
+}
+
+div.mpform .mpform_help_box_h6 {
+    font-weight: normal;
+}
+
+/* ---- help popup (div layout) ------------------------------------------- */
+
 .HelpDiv {
     display: none;
     position: fixed;
-    z-index: 99;
-    padding-top: 100px;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
+    z-index: 999;
+    padding: 4rem 1rem;
     overflow: auto;
-    background-color: rgb(0,0,0);
-    background-color: rgba(0,0,0,0.4);
+    background: rgba(0, 0, 0, 0.45);
+    font-weight: normal;
 }
 
 .HelpDiv-content {
-    background-color: #fefefe;
-    margin: auto;
-    padding: 20px;
-    border: 1px solid #888;
-    width: 65%;
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+    color: #1b1d21;
+    background: #ffffff;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
-.close {
-    color: #aaaaaa;
+.HelpDiv-content h5,
+.HelpDiv-content h6 {
+    margin: 0 0 0.5rem;
+    font-size: 1em;
+}
+
+.HelpDiv-content h6 {
+    font-weight: normal;
+}
+
+.HelpDiv-content hr {
+    display: none;
+}
+
+.HelpDiv .close {
     float: right;
-    font-size: 28px;
-    font-weight: bold;
-    padding-right: 10px;
-}
-
-.close:hover,
-.close:focus {
-    color: #000;
-    text-decoration: none;
+    margin: -0.5rem -0.5rem 0 0.5rem;
+    padding: 0 0.4rem;
+    font-size: 1.75rem;
+    line-height: 1;
+    color: #555b63;
     cursor: pointer;
 }
 
-
-/*  deprecated definitions, only for forms created with mpform < 0.3.0
-        mpform_td_help is now called mpform_help
-*/
-
-.mpform_td_help{
-    width: 16px;
-    vertical-align: top;
+.HelpDiv .close:hover,
+.HelpDiv .close:focus {
+    color: #000000;
 }
 
+/* ---- narrow screens ------------------------------------------------------ */
 
+@media (max-width: 40rem) {
+    div.mpform form,
+    div.mpform fieldset {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0.35rem;
+    }
+
+    div.mpform div.questionbox,
+    div.mpform div.answerbox {
+        grid-column: 1;
+    }
+
+    div.mpform div.questionbox {
+        margin-top: 0.6rem;
+        padding-top: 0;
+    }
+
+    div.mpform div.submitbox {
+        padding-left: 0;
+    }
+
+    div.mpform .mpform_submit {
+        width: 100%;
+    }
+
+    div.mpform fieldset {
+        padding: 0.75rem;
+    }
+
+    div.mpform table,
+    div.mpform table tbody,
+    div.mpform table tr,
+    div.mpform table td,
+    div.mpform table th {
+        display: block;
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div.mpform * {
+        transition: none;
+    }
+}
+
+/* Don't remove the classes nixhier and mpform_hiddenfield: required for ASP */
+.mpform_hiddenfield,
+.nixhier {
+    display: none;
+}

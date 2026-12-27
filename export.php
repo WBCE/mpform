@@ -19,10 +19,9 @@
    The code was taken form the export_section module and integrated into mpform now.
 
    2026-07: rewritten to use information_schema for table/column discovery
-   instead of SHOW TABLES / SHOW COLUMNS ... LIKE, and to use parameterized
-   queries throughout. This is more reliable under the PDO-based Database
-   class and avoids relying on driver-specific numeric-index quirks of
-   fetchRow(). */
+   instead of SHOW TABLES / SHOW COLUMNS ... LIKE, which is more reliable
+   under the PDO-based Database class. Values are cast or escaped instead of
+   using placeholders, so the export works with WBCE 1.6 and 1.7. */
 
 unset($_GET['page_id']);
 unset($_GET['section_id']);
@@ -57,8 +56,7 @@ if (( method_exists( $admin, 'checkFTAN' )  && (!$admin->checkFTAN()))
 // load the section row once; it's needed both for the id check below
 // and for the export itself, so there is no need to query it twice
 $query_content = $database->query(
-    "SELECT * FROM ".TABLE_PREFIX."sections WHERE section_id = ?",
-    [$section_id]
+    "SELECT * FROM ".TABLE_PREFIX."sections WHERE section_id = ".(int) $section_id
 );
 $section_row = $query_content ? $query_content->fetchRow(MYSQLI_ASSOC) : null;
 
@@ -111,12 +109,13 @@ $lines[] = "\t<module>";
 $lines[] = "\t\t<name>".$section_row['module']."</name>";
 
 $results = $database->query(
-    "SELECT * FROM ".TABLE_PREFIX."addons WHERE directory = ?",
-    [$section_row['module']]
+    "SELECT * FROM ".TABLE_PREFIX."addons WHERE directory = 'mpform'"
 );
 if ($results && $addon_row = $results->fetchRow(MYSQLI_ASSOC)) {
     $lines[] = "\t\t<version>".$addon_row['version']."</version>";
 }
+// values are written as they are stored (older exports used addslashes())
+$lines[] = "\t\t<value_format>raw</value_format>";
 $lines[] = "\t</module>";
 
 // ── Discover all module tables that carry a section_id column ──────────────
@@ -131,9 +130,8 @@ $tables_result = $database->query(
     . " FROM information_schema.COLUMNS c"
     . " WHERE c.TABLE_SCHEMA = DATABASE()"
     . " AND c.COLUMN_NAME = 'section_id'"
-    . " AND c.TABLE_NAME LIKE ? ESCAPE '\\\\'"
-    . " ORDER BY c.TABLE_NAME",
-    [$prefix_pattern]
+    . " AND c.TABLE_NAME LIKE '".mpform_escape_string($prefix_pattern)."' ESCAPE '\\\\'"
+    . " ORDER BY c.TABLE_NAME"
 );
 
 $export_tables = [];
@@ -161,10 +159,9 @@ foreach ($export_tables as $tablename) {
     $pk_result = $database->query(
         "SELECT COLUMN_NAME FROM information_schema.COLUMNS"
         . " WHERE TABLE_SCHEMA = DATABASE()"
-        . " AND TABLE_NAME = ?"
+        . " AND TABLE_NAME = '".mpform_escape_string($tablename)."'"
         . " AND EXTRA LIKE '%auto_increment%'"
-        . " LIMIT 1",
-        [$tablename]
+        . " LIMIT 1"
     );
     $pk_row = $pk_result ? $pk_result->fetchRow(MYSQLI_ASSOC) : null;
     $pk_column = $pk_row['COLUMN_NAME'] ?? null;
@@ -172,8 +169,7 @@ foreach ($export_tables as $tablename) {
     // table name comes from information_schema (trusted), not user input,
     // so it's safe to interpolate into the identifier position here
     $results2 = $database->query(
-        "SELECT * FROM `" . $tablename . "` WHERE section_id = ?",
-        [$section_id]
+        "SELECT * FROM `" . $tablename . "` WHERE section_id = ".(int) $section_id
     );
 
     $inside_tab = false;

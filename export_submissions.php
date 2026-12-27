@@ -43,6 +43,9 @@ if (!@include(get_module_language_file($mod_dir))) return;
 // include WB admin wrapper script to check permissions
 $admin_header = false;
 require(WB_PATH . '/modules/admin.php');
+
+// the section must be an mpForm section
+mpform_require_own_section($admin, $section_id, $page_id);
 if (( method_exists( $admin, 'checkFTAN' )  && (!$admin->checkFTAN()))
     && (!(defined('MPFORM_SKIP_FTAN')&&(MPFORM_SKIP_FTAN)))) {
     $admin->print_header();
@@ -84,9 +87,9 @@ $fetch_settings = $query_content->fetchRow();
 $suffix = $fetch_settings['tbl_suffix'];
 
 $res = $database->query("SELECT field_id, title, position FROM `".TP_MPFORM."fields` WHERE `section_id` = $section_id");
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
-    $admin->print_error($database->get_error(),
+    $admin->print_error(mpform_db_error(),
         ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
     $admin->print_footer();
     exit;
@@ -108,13 +111,10 @@ if(isset($_POST['delete'])){
     $admin->print_header();
     foreach ($_POST['manage_submissions'] as $sid) {
         $submission_id=intval($sid);
-        // find out section_id
-        $res  = $database->query("SELECT "
-                . "`section_id` FROM `".TP_MPFORM."submissions`"
-                . " WHERE `submission_id` = '$submission_id'"
-                );
-        $rec = $res->fetchRow();
-        $section_id = $rec['section_id'];
+        // only submissions of this section
+        if (!mpform_item_in_section('submissions', $submission_id, $section_id)) {
+            continue;
+        }
 
         // Delete row
         $database->query(
@@ -123,8 +123,8 @@ if(isset($_POST['delete'])){
         );
 
         // Check if there is a db error, otherwise say successful
-        if($database->is_error()) {
-            $admin->print_error($database->get_error(),
+        if(mpform_db_is_error()) {
+            $admin->print_error(mpform_db_error(),
                 ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
             $admin->print_footer();
             exit;
@@ -146,8 +146,8 @@ if(isset($_POST['delete'])){
                     );
                 }
 
-                if($database->is_error()) {
-                    $admin->print_error($database->get_error(),
+                if(mpform_db_is_error()) {
+                    $admin->print_error(mpform_db_error(),
                         ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
                     $admin->print_footer();
                     exit;
@@ -174,9 +174,9 @@ $res = $database->query("SHOW COLUMNS"
     . " FROM ".TP_MPFORM."results_$suffix"
     );
 
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
-    $admin->print_error($database->get_error(),
+    $admin->print_error(mpform_db_error(),
         ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
     $admin->print_footer();
     exit;
@@ -219,9 +219,9 @@ $lines[] = '"'.join('"'.MPFORM_CSV_SEPATATOR.'"', $column_names).'"';
 
 
 
-if($database->is_error()) {
+if(mpform_db_is_error()) {
     $admin->print_header();
-    $admin->print_error($database->get_error(),
+    $admin->print_error(mpform_db_error(),
         ADMIN_URL.'/pages/modify.php?page_id='.$page_id);
     $admin->print_footer();
     exit;
@@ -242,7 +242,7 @@ if ($suffix != "DISABLED"){
               . " add `submission_id` INT NOT NULL DEFAULT '0' AFTER `referer`";
         $database->query($sSQL);
 
-        if($database->is_error()) {
+        if(mpform_db_is_error()) {
             $admin->print_header();
             $admin->print_error("could not add submission_id to results table", $sUrlToGo);
             $admin->print_footer();
